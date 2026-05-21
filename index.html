@@ -1,0 +1,1577 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TMS 派車計畫表 Prototype</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f3f6f8;
+        --surface: #ffffff;
+        --surface-2: #f8fafb;
+        --surface-3: #eef3f6;
+        --text: #17212b;
+        --muted: #637485;
+        --line: #d7e0e7;
+        --accent: #146c78;
+        --accent-2: #1d7993;
+        --accent-soft: #e6f4f6;
+        --orange: #b85b16;
+        --orange-soft: #fff0e3;
+        --green: #12815f;
+        --green-soft: #e5f6ef;
+        --red: #bd3030;
+        --red-soft: #ffe9e9;
+        --blue: #2367b0;
+        --blue-soft: #e9f2ff;
+        --radius: 8px;
+        --shadow: 0 10px 28px rgba(22, 33, 43, 0.08);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+      }
+
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      .app {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: 232px minmax(0, 1fr);
+      }
+
+      .sidebar {
+        border-right: 1px solid var(--line);
+        background: #15232e;
+        color: #dbe6ee;
+        padding: 18px 14px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 18px;
+        font-weight: 800;
+      }
+
+      .brand-mark {
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 30px;
+        border-radius: 7px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 11px;
+        letter-spacing: 0;
+      }
+
+      .nav-group {
+        display: grid;
+        gap: 4px;
+        margin-top: 16px;
+      }
+
+      .nav-title {
+        margin: 0 0 6px;
+        padding: 0 8px;
+        color: #8fa1af;
+        font-size: 12px;
+        font-weight: 760;
+      }
+
+      .nav-item {
+        width: 100%;
+        border: 0;
+        border-radius: var(--radius);
+        background: transparent;
+        color: #b9c7d2;
+        padding: 10px 10px;
+        text-align: left;
+      }
+
+      .nav-item.active {
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+        font-weight: 760;
+      }
+
+      .main {
+        min-width: 0;
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr);
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        border-bottom: 1px solid var(--line);
+        background: var(--surface);
+        padding: 14px 18px;
+      }
+
+      .title h1 {
+        margin: 0;
+        font-size: 22px;
+        letter-spacing: 0;
+      }
+
+      .title p {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .menu-toggle {
+        display: inline-flex;
+        gap: 4px;
+        padding: 4px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--surface-2);
+      }
+
+      .menu-toggle button {
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--muted);
+        padding: 8px 12px;
+        font-size: 13px;
+        font-weight: 750;
+      }
+
+      .menu-toggle button.active {
+        background: var(--text);
+        color: #fff;
+      }
+
+      .pane-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+
+      .toolbar {
+        display: grid;
+        grid-template-columns: minmax(320px, 0.86fr) minmax(560px, 1.5fr);
+        gap: 12px;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line);
+        background: var(--surface-2);
+      }
+
+      .filter-panel {
+        display: flex;
+        align-items: end;
+        gap: 8px;
+        min-width: 0;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--surface);
+        padding: 10px;
+      }
+
+      .field {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .field label {
+        display: block;
+        margin-bottom: 4px;
+        color: #35495a;
+        font-size: 12px;
+        font-weight: 780;
+      }
+
+      input,
+      select,
+      textarea {
+        width: 100%;
+        min-height: 36px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: #fff;
+        color: var(--text);
+        padding: 8px 9px;
+        outline: none;
+      }
+
+      textarea {
+        min-height: 78px;
+        resize: vertical;
+      }
+
+      input:focus,
+      select:focus,
+      textarea:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(20, 108, 120, 0.12);
+      }
+
+      .button {
+        min-height: 36px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: #fff;
+        color: var(--text);
+        padding: 8px 11px;
+        font-size: 13px;
+        font-weight: 780;
+        white-space: nowrap;
+      }
+
+      .button.primary {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: #fff;
+      }
+
+      .button.soft {
+        border-color: #b7dbe1;
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+
+      .button.danger {
+        border-color: #f0b9b9;
+        background: var(--red-soft);
+        color: var(--red);
+      }
+
+      .workspace {
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(320px, 0.86fr) minmax(560px, 1.5fr);
+        gap: 12px;
+        padding: 12px 14px 14px;
+        overflow: hidden;
+      }
+
+      .pane {
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--surface);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .pane-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        gap: 10px;
+        padding: 12px;
+        border-bottom: 1px solid var(--line);
+        background: #fff;
+      }
+
+      .pane-title {
+        margin: 0;
+        font-size: 15px;
+      }
+
+      .pane-subtitle {
+        margin: 3px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        min-height: 22px;
+        border-radius: 999px;
+        padding: 3px 8px;
+        font-size: 12px;
+        font-weight: 820;
+      }
+
+      .badge.blue {
+        background: var(--blue-soft);
+        color: var(--blue);
+      }
+
+      .badge.green {
+        background: var(--green-soft);
+        color: var(--green);
+      }
+
+      .badge.orange {
+        background: var(--orange-soft);
+        color: var(--orange);
+      }
+
+      .badge.gray {
+        background: var(--surface-3);
+        color: #425565;
+      }
+
+      .scroll {
+        min-height: 0;
+        overflow: auto;
+        padding: 10px;
+      }
+
+      .unassigned-dropzone {
+        min-height: 100%;
+        border-radius: var(--radius);
+      }
+
+      .unassigned-dropzone.is-over {
+        background: #fff7ed;
+        outline: 1px dashed var(--orange);
+        outline-offset: 6px;
+      }
+
+      .order-list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .order-card {
+        position: relative;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: #fff;
+        padding: 10px;
+        text-align: left;
+      }
+
+      .order-card[draggable="true"] {
+        cursor: grab;
+      }
+
+      .order-card.dragging {
+        opacity: 0.48;
+        outline: 2px dashed var(--accent);
+      }
+
+      .order-card:hover {
+        border-color: #aac9d0;
+      }
+
+      .order-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+
+      .order-id {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 780;
+      }
+
+      .order-name {
+        margin-top: 2px;
+        font-size: 14px;
+        font-weight: 820;
+      }
+
+      .route {
+        display: grid;
+        gap: 5px;
+        font-size: 12px;
+        color: #304353;
+      }
+
+      .route-line {
+        display: grid;
+        grid-template-columns: 14px 1fr;
+        gap: 6px;
+        align-items: start;
+      }
+
+      .dot {
+        width: 9px;
+        height: 9px;
+        margin-top: 4px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+
+      .dot.dest {
+        background: var(--orange);
+      }
+
+      .meta-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .card-actions {
+        display: flex;
+        gap: 6px;
+        margin-top: 9px;
+      }
+
+      .card-actions .button {
+        min-height: 30px;
+        padding: 5px 8px;
+        font-size: 12px;
+      }
+
+      .board {
+        min-height: 0;
+        overflow: auto;
+        padding: 10px;
+      }
+
+      .driver-grid {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(260px, 1fr);
+        gap: 10px;
+        min-height: 100%;
+      }
+
+      .driver-column {
+        display: flex;
+        flex-direction: column;
+        min-height: 100%;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--surface-2);
+        overflow: hidden;
+      }
+
+      .driver-head {
+        padding: 10px;
+        border-bottom: 1px solid var(--line);
+        background: #fff;
+      }
+
+      .driver-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .driver-title strong {
+        font-size: 14px;
+      }
+
+      .driver-info {
+        margin-top: 5px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.45;
+      }
+
+      .dispatch-name {
+        margin-top: 7px;
+        padding: 7px 8px;
+        border: 1px solid #c7dde3;
+        border-radius: 7px;
+        background: #eef8fa;
+        color: #244c56;
+        font-size: 12px;
+        font-weight: 820;
+      }
+
+      .dropzone {
+        min-height: 240px;
+        flex: 1;
+        display: grid;
+        align-content: start;
+        gap: 8px;
+        padding: 10px;
+      }
+
+      .dropzone.is-over {
+        background: #eaf7f8;
+      }
+
+      .insert-hint {
+        display: none;
+        height: 34px;
+        place-items: center;
+        border: 1px dashed var(--accent);
+        border-radius: var(--radius);
+        color: var(--accent);
+        background: #fff;
+        font-size: 12px;
+        font-weight: 780;
+      }
+
+      .dropzone.is-over .insert-hint {
+        display: grid;
+      }
+
+      .smart-strip {
+        border: 1px solid #b8dfe5;
+        border-radius: var(--radius);
+        background: #eef9fb;
+        padding: 9px 10px;
+        color: #214955;
+        font-size: 12px;
+        line-height: 1.45;
+      }
+
+      .smart-slot {
+        border: 1px dashed #9cc8d0;
+        border-radius: var(--radius);
+        background: #ffffff;
+        padding: 9px;
+      }
+
+      .smart-slot.best {
+        border-style: solid;
+        border-color: var(--green);
+        background: var(--green-soft);
+      }
+
+      .smart-slot-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+
+      .smart-slot strong {
+        font-size: 13px;
+      }
+
+      .distance-panel {
+        position: fixed;
+        right: 22px;
+        bottom: 22px;
+        z-index: 4;
+        display: none;
+        width: min(420px, calc(100vw - 44px));
+        border: 1px solid #9bc9d0;
+        border-radius: var(--radius);
+        background: #fff;
+        box-shadow: 0 20px 55px rgba(22, 33, 43, 0.22);
+      }
+
+      .distance-panel.show {
+        display: block;
+      }
+
+      .distance-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .distance-body {
+        display: grid;
+        gap: 8px;
+        padding: 12px;
+      }
+
+      .distance-actions {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+
+      .distance-row {
+        display: grid;
+        grid-template-columns: 88px 1fr auto;
+        gap: 8px;
+        align-items: center;
+        font-size: 13px;
+      }
+
+      .distance-line {
+        height: 8px;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--accent), var(--orange));
+      }
+
+      .hint {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      .empty-state {
+        display: grid;
+        place-items: center;
+        min-height: 96px;
+        border: 1px dashed var(--line);
+        border-radius: var(--radius);
+        color: var(--muted);
+        font-size: 13px;
+        text-align: center;
+        padding: 12px;
+      }
+
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: none;
+        place-items: center;
+        padding: 20px;
+        background: rgba(13, 24, 32, 0.42);
+      }
+
+      .modal-backdrop.open {
+        display: grid;
+      }
+
+      .modal {
+        width: min(760px, 100%);
+        max-height: min(86vh, 760px);
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        border-radius: 10px;
+        background: #fff;
+        box-shadow: 0 24px 70px rgba(13, 24, 32, 0.3);
+        overflow: hidden;
+      }
+
+      .modal.small {
+        width: min(520px, 100%);
+      }
+
+      .modal header,
+      .modal footer {
+        padding: 14px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .modal footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        border-top: 1px solid var(--line);
+        border-bottom: 0;
+      }
+
+      .modal h2 {
+        margin: 0;
+        font-size: 18px;
+      }
+
+      .modal-body {
+        min-height: 0;
+        overflow: auto;
+        padding: 14px;
+      }
+
+      .detail-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .detail-item {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 10px;
+        background: var(--surface-2);
+      }
+
+      .detail-item span {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 760;
+      }
+
+      .detail-item strong {
+        font-size: 14px;
+      }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 18px;
+        z-index: 20;
+        display: none;
+        max-width: min(560px, calc(100vw - 32px));
+        transform: translateX(-50%);
+        border-radius: var(--radius);
+        background: #16232d;
+        color: #fff;
+        padding: 11px 14px;
+        font-size: 13px;
+        box-shadow: 0 18px 50px rgba(13, 24, 32, 0.24);
+      }
+
+      .toast.show {
+        display: block;
+      }
+
+      @media (max-width: 1120px) {
+        .app {
+          grid-template-columns: 1fr;
+        }
+
+        .sidebar {
+          display: none;
+        }
+
+        .toolbar,
+        .workspace {
+          grid-template-columns: 1fr;
+          overflow: visible;
+        }
+
+        .main {
+          min-height: 100vh;
+        }
+
+        .workspace {
+          overflow: auto;
+        }
+      }
+
+      @media (max-width: 720px) {
+        .topbar,
+        .filter-panel,
+        .pane-header {
+          align-items: stretch;
+          flex-direction: column;
+        }
+
+        .filter-panel {
+          display: grid;
+        }
+
+        .detail-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand"><span class="brand-mark">3dens</span><span>TMS</span></div>
+        <div class="nav-group">
+          <p class="nav-title">訂單作業</p>
+          <button class="nav-item">目前訂單管理</button>
+          <button class="nav-item active">派車計畫表</button>
+          <button class="nav-item">歷史訂單</button>
+        </div>
+        <div class="nav-group">
+          <p class="nav-title">派車作業</p>
+          <button class="nav-item">司機班表</button>
+          <button class="nav-item">車輛管理</button>
+          <button class="nav-item">路線監控</button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="title">
+            <h1>TMS 派車計畫表</h1>
+            <p>獨立主選單；左右區塊沿用目前訂單管理操作邏輯。</p>
+          </div>
+        </header>
+
+        <section class="toolbar" aria-label="filters">
+          <div class="filter-panel">
+            <div class="field">
+              <label for="createdDate">訂單建立日期</label>
+              <input id="createdDate" type="date" value="2026-05-21" />
+            </div>
+            <div class="field">
+              <label for="unassignedPickupDate">預計取貨日</label>
+              <input id="unassignedPickupDate" type="date" value="2026-05-22" />
+            </div>
+            <div class="field">
+              <label for="unassignedStatus">狀態</label>
+              <select id="unassignedStatus">
+                <option>全部</option>
+                <option selected>待派車</option>
+                <option>候補中</option>
+                <option>資料待補</option>
+              </select>
+            </div>
+            <button class="button" type="button" id="filterUnassigned">篩選</button>
+          </div>
+
+          <div class="filter-panel">
+            <div class="field">
+              <label for="dispatchDate">派車單執行日</label>
+              <input id="dispatchDate" type="date" value="2026-05-22" />
+            </div>
+            <div class="field">
+              <label for="pickupDate">訂單取貨日期</label>
+              <input id="pickupDate" type="date" value="2026-05-22" />
+            </div>
+            <div class="field">
+              <label for="driverFilter">司機</label>
+              <select id="driverFilter">
+                <option value="all">全部當班司機</option>
+                <option value="D01">王大明</option>
+                <option value="D02">陳怡君</option>
+                <option value="D03">林志強</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="dispatchStatusFilter">訂單狀態</label>
+              <select id="dispatchStatusFilter">
+                <option value="all">全部</option>
+                <option value="已排單">已排單</option>
+                <option value="待派車">待派車</option>
+                <option value="候補中">候補中</option>
+                <option value="資料待補">資料待補</option>
+              </select>
+            </div>
+            <button class="button primary" type="button" id="newDispatch">新增派車單</button>
+          </div>
+        </section>
+
+        <section class="workspace">
+          <section class="pane">
+            <div class="pane-header">
+              <div>
+                <h2 class="pane-title">未分類區</h2>
+                <p class="pane-subtitle">提供訂單建立日期、預計取貨日、狀態篩選；訂單可雙向拖拉。</p>
+              </div>
+              <div class="pane-actions">
+                <button class="button soft" type="button" id="smartDispatchAll">智慧排單</button>
+                <span class="badge orange" id="unassignedCount">0 筆</span>
+              </div>
+            </div>
+            <div class="scroll unassigned-dropzone" id="unassignedDrop">
+              <div class="order-list" id="unassignedList"></div>
+            </div>
+          </section>
+
+          <section class="pane">
+            <div class="pane-header">
+              <div>
+                <h2 class="pane-title">派車排單區</h2>
+                <p class="pane-subtitle">範圍篩選：派車單執行日、訂單取貨日期僅能單日；支援司機與訂單狀態篩選。</p>
+              </div>
+              <span class="badge blue" id="dispatchSummary">3 位司機</span>
+            </div>
+            <div class="board">
+              <div class="driver-grid" id="driverGrid"></div>
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <aside class="distance-panel" id="distancePanel" aria-live="polite">
+      <div class="distance-header">
+        <div>
+          <strong id="distanceTitle">拖拉距離預覽</strong>
+          <div class="hint" id="distanceContext">拖拉訂單到司機欄位時計算</div>
+        </div>
+        <div class="distance-actions">
+          <button class="button soft" type="button" id="viewMap">在地圖上檢視</button>
+          <button class="button" type="button" id="closeDistance">收合</button>
+        </div>
+      </div>
+      <div class="distance-body" id="distanceBody"></div>
+    </aside>
+
+    <div class="modal-backdrop" id="modal">
+      <section class="modal" id="modalBox" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <header>
+          <h2 id="modalTitle">訂單詳情</h2>
+        </header>
+        <div class="modal-body" id="modalBody"></div>
+        <footer id="modalFooter"></footer>
+      </section>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      const drivers = [
+        { id: "D01", name: "王大明", shift: "08:00-17:00", address: "新北市汐止區大同路二段", vehicle: "KAA-3208", dispatchName: "派車單-20260522-王大明" },
+        { id: "D02", name: "陳怡君", shift: "09:00-18:00", address: "台北市內湖區康寧路三段", vehicle: "RBE-7712", dispatchName: "派車單-20260522-陳怡君" },
+        { id: "D03", name: "林志強", shift: "07:30-16:30", address: "台北市文山區興隆路二段", vehicle: "TDD-5091", dispatchName: "派車單-20260522-林志強" }
+      ];
+
+      let unassigned = [
+        {
+          id: "ORD-0521-018",
+          customer: "林秀芬",
+          status: "待派車",
+          created: "2026-05-21",
+          pickup: "2026-05-22 09:00",
+          from: "內湖住家",
+          fromAddress: "台北市內湖區成功路四段182巷6弄12號",
+          to: "臺大醫院 復健科",
+          toAddress: "台北市中正區中山南路7號",
+          wheelchair: 1,
+          companion: "林美惠 / 0922555123",
+          note: "需司機協助推輪椅至門診大廳"
+        },
+        {
+          id: "ORD-0521-019",
+          customer: "張國華",
+          status: "待派車",
+          created: "2026-05-21",
+          pickup: "2026-05-22 10:20",
+          from: "松山長照中心",
+          fromAddress: "台北市松山區八德路三段158巷7弄5號",
+          to: "馬偕紀念醫院",
+          toAddress: "台北市中山區中山北路二段92號",
+          wheelchair: 0,
+          companion: "張小姐 / 0918888123",
+          note: "陪同人會在一樓等候"
+        },
+        {
+          id: "ORD-0521-020",
+          customer: "黃玉蘭",
+          status: "候補中",
+          created: "2026-05-21",
+          pickup: "2026-05-22 13:10",
+          from: "北投住家",
+          fromAddress: "台北市北投區石牌路一段39巷18號",
+          to: "榮民總醫院 神經內科",
+          toAddress: "台北市北投區石牌路二段201號",
+          wheelchair: 1,
+          companion: "黃先生 / 0933666777",
+          note: "需候補通知"
+        },
+        {
+          id: "ORD-0521-021",
+          customer: "蔡美玲",
+          status: "待派車",
+          created: "2026-05-21",
+          pickup: "2026-05-22 15:00",
+          from: "汐止住家",
+          fromAddress: "新北市汐止區新台五路一段88號",
+          to: "三軍總醫院 門診大樓",
+          toAddress: "台北市內湖區成功路二段325號",
+          wheelchair: 2,
+          companion: "蔡先生 / 0966000111",
+          note: "雙輪椅，請派較大車型"
+        }
+      ];
+
+      const schedule = {
+        D01: [
+          {
+            id: "ORD-0522-003",
+            customer: "周明德",
+            status: "已排單",
+            created: "2026-05-21",
+            pickup: "2026-05-22 08:20",
+            from: "汐止住家",
+            fromAddress: "新北市汐止區樟樹一路99號",
+            to: "三軍總醫院",
+            toAddress: "台北市內湖區成功路二段325號",
+            wheelchair: 1,
+            companion: "周太太 / 0912333444",
+            note: ""
+          }
+        ],
+        D02: [
+          {
+            id: "ORD-0522-007",
+            customer: "吳秋香",
+            status: "已排單",
+            created: "2026-05-21",
+            pickup: "2026-05-22 09:30",
+            from: "南港住家",
+            fromAddress: "台北市南港區研究院路二段12巷",
+            to: "台北慈濟醫院",
+            toAddress: "新北市新店區建國路289號",
+            wheelchair: 0,
+            companion: "吳小姐 / 0988123456",
+            note: ""
+          },
+          {
+            id: "ORD-0522-012",
+            customer: "江伯雄",
+            status: "已排單",
+            created: "2026-05-21",
+            pickup: "2026-05-22 14:00",
+            from: "台北慈濟醫院",
+            fromAddress: "新北市新店區建國路289號",
+            to: "南港住家",
+            toAddress: "台北市南港區研究院路二段12巷",
+            wheelchair: 1,
+            companion: "江小姐 / 0977000222",
+            note: "返家"
+          }
+        ],
+        D03: []
+      };
+
+      let draggedId = null;
+      let draggedSource = null;
+      let dragPreview = null;
+      let mapSegments = [];
+      let activeSmartOrderId = null;
+
+      const unassignedList = document.getElementById("unassignedList");
+      const unassignedDrop = document.getElementById("unassignedDrop");
+      const driverGrid = document.getElementById("driverGrid");
+      const modal = document.getElementById("modal");
+      const modalBox = document.getElementById("modalBox");
+      const modalTitle = document.getElementById("modalTitle");
+      const modalBody = document.getElementById("modalBody");
+      const modalFooter = document.getElementById("modalFooter");
+      const distancePanel = document.getElementById("distancePanel");
+      const distanceBody = document.getElementById("distanceBody");
+      const distanceContext = document.getElementById("distanceContext");
+      const toast = document.getElementById("toast");
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(showToast.timer);
+        showToast.timer = setTimeout(() => toast.classList.remove("show"), 3200);
+      }
+
+      function statusBadge(status) {
+        if (status === "候補中") return "orange";
+        if (status === "已排單") return "green";
+        if (status === "資料待補") return "gray";
+        return "blue";
+      }
+
+      function orderCard(order, source) {
+        return `
+          <article class="order-card" draggable="true" data-order-id="${order.id}" data-source="${source}" tabindex="0">
+            <div class="order-head">
+              <div>
+                <div class="order-id">${order.id}</div>
+                <div class="order-name">${order.customer}</div>
+              </div>
+              <span class="badge ${statusBadge(order.status)}">${order.status}</span>
+            </div>
+            <div class="route">
+              <div class="route-line"><span class="dot"></span><span>${order.from}｜${order.fromAddress}</span></div>
+              <div class="route-line"><span class="dot dest"></span><span>${order.to}｜${order.toAddress}</span></div>
+            </div>
+            <div class="meta-row">
+              <span>取貨 ${order.pickup.slice(5)}</span>
+              <span>輪椅 ${order.wheelchair}</span>
+              <span>${order.companion.split(" / ")[0]}</span>
+            </div>
+            ${source === "unassigned" ? `
+              <div class="card-actions">
+                <button class="button soft" type="button" data-smart-insert="${order.id}">智慧插單建議</button>
+              </div>
+            ` : `
+              <div class="card-actions">
+                <button class="button" type="button" data-return-unassigned="${order.id}">移回未分類</button>
+              </div>
+            `}
+          </article>
+        `;
+      }
+
+      function renderUnassigned() {
+        const status = document.getElementById("unassignedStatus").value;
+        const created = document.getElementById("createdDate").value;
+        const pickupDate = document.getElementById("unassignedPickupDate").value;
+        const filtered = unassigned.filter((order) => {
+          const statusOk = status === "全部" || order.status === status;
+          const pickupOk = order.pickup.startsWith(pickupDate);
+          return statusOk && order.created === created && pickupOk;
+        });
+        document.getElementById("unassignedCount").textContent = `${filtered.length} 筆`;
+        unassignedList.innerHTML = filtered.length
+          ? filtered.map((order) => orderCard(order, "unassigned")).join("")
+          : `<div class="empty-state">目前沒有符合篩選條件的未分類訂單</div>`;
+      }
+
+      function renderDrivers() {
+        const filter = document.getElementById("driverFilter").value;
+        const statusFilter = document.getElementById("dispatchStatusFilter").value;
+        const visibleDrivers = drivers.filter((driver) => filter === "all" || driver.id === filter);
+        const smartOrder = activeSmartOrderId ? findOrder(activeSmartOrderId) : null;
+        const rankedSmartOptions = smartOrder ? bestInsertions(smartOrder) : [];
+        document.getElementById("dispatchSummary").textContent = `${visibleDrivers.length} 位司機`;
+        driverGrid.innerHTML = visibleDrivers.map((driver) => {
+          const orders = (schedule[driver.id] || []).filter((order) => statusFilter === "all" || order.status === statusFilter);
+          const scheduleRows = renderScheduleRows(driver, orders, smartOrder, rankedSmartOptions);
+          return `
+            <section class="driver-column" data-driver="${driver.id}">
+              <div class="driver-head">
+                <div class="driver-title">
+                  <strong>${driver.name}</strong>
+                  <span class="badge green">當班</span>
+                </div>
+                <div class="dispatch-name">${driver.dispatchName}</div>
+                <div class="driver-info">${driver.shift}｜${driver.vehicle}<br>出發地：${driver.address}</div>
+              </div>
+              <div class="dropzone" data-driver="${driver.id}">
+                <div class="insert-hint">放開後排入 ${driver.name}</div>
+                ${smartOrder ? `<div class="smart-strip">正在為 ${smartOrder.id} ${smartOrder.customer} 建議插入位置。請在下方直立式班表選擇位置後確認。</div>` : ""}
+                ${scheduleRows || `<div class="empty-state">尚無排單<br>拖拉未分類訂單到此司機欄位</div>`}
+              </div>
+            </section>
+          `;
+        }).join("");
+      }
+
+      function renderScheduleRows(driver, orders, smartOrder, rankedSmartOptions) {
+        if (!smartOrder) {
+          return orders.map((order) => orderCard(order, "schedule")).join("");
+        }
+        const rankMap = new Map(rankedSmartOptions.map((option, index) => [`${option.driver.id}:${option.insertIndex}`, { ...option, rank: index + 1 }]));
+        const rows = [];
+        for (let index = 0; index <= orders.length; index += 1) {
+          const option = rankMap.get(`${driver.id}:${index}`) || getInsertionMetrics(smartOrder, driver.id, index);
+          rows.push(smartSlotHtml(smartOrder, option));
+          if (orders[index]) rows.push(orderCard(orders[index], "schedule"));
+        }
+        return rows.join("");
+      }
+
+      function smartSlotHtml(order, option) {
+        const rank = option.rank || "-";
+        const best = rank === 1;
+        const nextText = option.next
+          ? `下一段 ${option.nextKm} km：${order.to} → ${option.next.customer} 上車地`
+          : "末趟：無距離下一站資訊";
+        return `
+          <article class="smart-slot ${best ? "best" : ""}">
+            <div class="smart-slot-head">
+              <div>
+                <strong>${option.driver.name} 第 ${option.insertIndex + 1} 趟前插入</strong>
+                <div class="hint">建議排行 ${rank}｜總增距 ${option.totalKm} km</div>
+              </div>
+              <span class="badge ${best ? "green" : "blue"}">${best ? "最佳" : "可選"}</span>
+            </div>
+            <div class="hint">
+              上一段 ${option.prevKm} km：${option.previous ? option.previous.customer + " 下車地" : option.driver.name + " 聯絡地址"} → ${order.from}<br>
+              ${nextText}
+            </div>
+            <div class="card-actions">
+              <button class="button primary" type="button" data-confirm-smart-insert="${order.id}" data-driver="${option.driver.id}" data-index="${option.insertIndex}">確認插入此位置</button>
+            </div>
+          </article>
+        `;
+      }
+
+      function render() {
+        renderUnassigned();
+        renderDrivers();
+      }
+
+      function findOrder(id) {
+        const fromUnassigned = unassigned.find((order) => order.id === id);
+        if (fromUnassigned) return fromUnassigned;
+        for (const driver of drivers) {
+          const order = (schedule[driver.id] || []).find((item) => item.id === id);
+          if (order) return order;
+        }
+        return null;
+      }
+
+      function locateOrder(id) {
+        const unassignedIndex = unassigned.findIndex((order) => order.id === id);
+        if (unassignedIndex >= 0) return { type: "unassigned", index: unassignedIndex };
+        for (const driver of drivers) {
+          const index = (schedule[driver.id] || []).findIndex((order) => order.id === id);
+          if (index >= 0) return { type: "schedule", driverId: driver.id, index };
+        }
+        return null;
+      }
+
+      function removeOrder(id) {
+        const location = locateOrder(id);
+        if (!location) return null;
+        if (location.type === "unassigned") {
+          return unassigned.splice(location.index, 1)[0];
+        }
+        return schedule[location.driverId].splice(location.index, 1)[0];
+      }
+
+      function estimateKm(a, b) {
+        const seed = `${a}|${b}`;
+        let sum = 0;
+        for (let index = 0; index < seed.length; index += 1) sum += seed.charCodeAt(index) * (index + 3);
+        return (2.4 + (sum % 138) / 10).toFixed(1);
+      }
+
+      function previewDistance(driverId, insertIndex) {
+        const order = findOrder(draggedId);
+        const driver = drivers.find((item) => item.id === driverId);
+        if (!order || !driver) return;
+        const location = locateOrder(order.id);
+        const existing = (schedule[driverId] || []).filter((item) => item.id !== order.id);
+        const previous = existing[insertIndex - 1];
+        const next = existing[insertIndex];
+
+        const previousLabel = previous ? `${previous.customer} 下車地` : `${driver.name} 聯絡地址`;
+        const previousAddress = previous ? previous.toAddress : driver.address;
+        const nextLabel = next ? `${next.customer} 上車地` : "";
+        const nextAddress = next ? next.fromAddress : "";
+        const prevKm = estimateKm(previousAddress, order.fromAddress);
+        const nextKm = next ? estimateKm(order.toAddress, nextAddress) : null;
+
+        mapSegments = [
+          { from: previousAddress, to: order.fromAddress, label: "上一站→目前訂單上車地" }
+        ];
+        if (next) mapSegments.push({ from: order.toAddress, to: nextAddress, label: "目前訂單下車地→下一站" });
+
+        const firstCopy = previous ? `距上一站 ${prevKm} km` : `首趟：距離司機出發地 ${prevKm} km`;
+        const lastCopy = next ? `距下一站 ${nextKm} km` : "末趟：無距離下一站資訊";
+
+        const adjustedIndex = location?.driverId === driverId && location.index < insertIndex ? insertIndex : insertIndex;
+        distanceContext.textContent = `${order.id} 排入 ${driver.name} 第 ${adjustedIndex + 1} 趟`;
+        distanceBody.innerHTML = `
+          <div class="distance-row"><strong>${previous ? "上一段" : "首趟"}</strong><div class="distance-line"></div><span>${prevKm} km</span></div>
+          <div class="hint">${firstCopy}<br>${previousLabel} → ${order.from}</div>
+          <div class="distance-row"><strong>${next ? "下一段" : "末趟"}</strong><div class="distance-line" style="opacity:${next ? 1 : 0.25}"></div><span>${nextKm ? `${nextKm} km` : "-"}</span></div>
+          <div class="hint">${lastCopy}${next ? `<br>${order.to} → ${nextLabel}` : ""}</div>
+        `;
+        distancePanel.classList.add("show");
+        dragPreview = { driverId, insertIndex };
+      }
+
+      function hidePreview() {
+        distancePanel.classList.remove("show");
+        document.querySelectorAll(".dropzone").forEach((zone) => zone.classList.remove("is-over"));
+        unassignedDrop.classList.remove("is-over");
+      }
+
+      function openMap() {
+        if (!mapSegments.length) return;
+        const origin = encodeURIComponent(mapSegments[0].from);
+        const destination = encodeURIComponent(mapSegments[mapSegments.length - 1].to);
+        const waypoints = mapSegments.length > 1 ? encodeURIComponent(mapSegments[0].to) : "";
+        const url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}${waypoints ? `&waypoints=${waypoints}` : ""}&travelmode=driving`;
+        window.open(url, "_blank", "noopener");
+      }
+
+      function assignDragged() {
+        if (!draggedId || !dragPreview) return;
+        const original = locateOrder(draggedId);
+        const order = removeOrder(draggedId);
+        if (!order) return;
+        order.status = "已排單";
+        let insertIndex = dragPreview.insertIndex;
+        if (original?.driverId === dragPreview.driverId && original.index < insertIndex) {
+          insertIndex -= 1;
+        }
+        schedule[dragPreview.driverId].splice(insertIndex, 0, order);
+        showToast(`${order.id} 已排入 ${drivers.find((driver) => driver.id === dragPreview.driverId).name}，距離已重新計算。`);
+        draggedId = null;
+        draggedSource = null;
+        dragPreview = null;
+        activeSmartOrderId = null;
+        document.querySelectorAll(".dropzone").forEach((zone) => zone.classList.remove("is-over"));
+        render();
+      }
+
+      function returnToUnassigned(id) {
+        const order = removeOrder(id);
+        if (!order) return;
+        order.status = "待派車";
+        unassigned.unshift(order);
+        if (activeSmartOrderId === id) activeSmartOrderId = null;
+        hidePreview();
+        render();
+        showToast(`${order.id} 已移回未分類區。`);
+      }
+
+      function getInsertionMetrics(order, driverId, insertIndex) {
+        const driver = drivers.find((item) => item.id === driverId);
+        const existing = (schedule[driverId] || []).filter((item) => item.id !== order.id);
+        const previous = existing[insertIndex - 1];
+        const next = existing[insertIndex];
+        const previousAddress = previous ? previous.toAddress : driver.address;
+        const nextAddress = next ? next.fromAddress : "";
+        const prevKm = Number(estimateKm(previousAddress, order.fromAddress));
+        const nextKm = next ? Number(estimateKm(order.toAddress, nextAddress)) : 0;
+        return {
+          driver,
+          insertIndex,
+          previous,
+          next,
+          prevKm,
+          nextKm,
+          totalKm: Number((prevKm + nextKm).toFixed(1))
+        };
+      }
+
+      function bestInsertions(order) {
+        const options = [];
+        drivers.forEach((driver) => {
+          const count = (schedule[driver.id] || []).filter((item) => item.id !== order.id).length;
+          for (let index = 0; index <= count; index += 1) {
+            options.push(getInsertionMetrics(order, driver.id, index));
+          }
+        });
+        return options.sort((a, b) => a.totalKm - b.totalKm);
+      }
+
+      function applySuggestion(orderId, driverId, insertIndex) {
+        draggedId = orderId;
+        dragPreview = { driverId, insertIndex: Number(insertIndex) };
+        assignDragged();
+      }
+
+      function openSmartInsert(orderId) {
+        const order = findOrder(orderId);
+        if (!order) return;
+        activeSmartOrderId = orderId;
+        renderDrivers();
+        showToast(`${order.id} 的智慧插單建議已呈現在右側直立式班表。`);
+      }
+
+      function smartDispatchAll() {
+        const candidates = [...unassigned];
+        if (!candidates.length) {
+          showToast("目前沒有未分類訂單可智慧排單。");
+          return;
+        }
+        const summary = [];
+        candidates.forEach((order) => {
+          const best = bestInsertions(order)[0];
+          const removed = removeOrder(order.id);
+          if (!removed) return;
+          removed.status = "已排單";
+          schedule[best.driver.id].splice(best.insertIndex, 0, removed);
+          summary.push(`${removed.id} → ${best.driver.name} 第 ${best.insertIndex + 1} 趟`);
+        });
+        hidePreview();
+        activeSmartOrderId = null;
+        render();
+        openModal(
+          "智慧排單完成",
+          `<div class="order-list">${summary.map((line) => `<div class="detail-item"><strong>${line}</strong></div>`).join("")}</div>`,
+          `<button class="button primary" type="button" data-close-modal>完成</button>`,
+          true
+        );
+      }
+
+      function openModal(title, body, footer, small = false) {
+        modalTitle.textContent = title;
+        modalBody.innerHTML = body;
+        modalFooter.innerHTML = footer;
+        modalBox.classList.toggle("small", small);
+        modal.classList.add("open");
+      }
+
+      function closeModal() {
+        modal.classList.remove("open");
+      }
+
+      function openOrderDetail(id) {
+        const order = findOrder(id);
+        if (!order) return;
+        openModal(
+          "訂單詳情 / 編輯",
+          `
+          <div class="detail-grid">
+            <div class="detail-item"><span>訂單編號</span><strong>${order.id}</strong></div>
+            <div class="detail-item"><span>狀態</span><strong>${order.status}</strong></div>
+            <div class="detail-item"><span>客戶</span><strong>${order.customer}</strong></div>
+            <div class="detail-item"><span>取貨時間</span><input id="editPickup" value="${order.pickup}" /></div>
+            <div class="detail-item"><span>上車地點</span><input id="editFrom" value="${order.fromAddress}" /></div>
+            <div class="detail-item"><span>目的地</span><input id="editTo" value="${order.toAddress}" /></div>
+            <div class="detail-item"><span>輪椅</span><input id="editWheelchair" type="number" min="0" value="${order.wheelchair}" /></div>
+            <div class="detail-item"><span>陪同人</span><input id="editCompanion" value="${order.companion}" /></div>
+          </div>
+          <div style="margin-top:10px">
+            <label class="field"><span style="display:block;margin-bottom:4px;color:#637485;font-size:12px;font-weight:760">需求備註</span><textarea id="editNote">${order.note || ""}</textarea></label>
+          </div>
+          `,
+          `
+            <button class="button" type="button" data-close-modal>取消</button>
+            <button class="button primary" type="button" data-save-order="${order.id}">儲存編輯</button>
+          `
+        );
+      }
+
+      function saveOrder(id) {
+        const order = findOrder(id);
+        if (!order) return;
+        order.pickup = document.getElementById("editPickup").value;
+        order.fromAddress = document.getElementById("editFrom").value;
+        order.toAddress = document.getElementById("editTo").value;
+        order.wheelchair = Number(document.getElementById("editWheelchair").value || 0);
+        order.companion = document.getElementById("editCompanion").value;
+        order.note = document.getElementById("editNote").value;
+        closeModal();
+        render();
+        showToast(`${id} 已更新，排單卡片同步刷新。`);
+      }
+
+      function openNewDispatch() {
+        const pickupDate = document.getElementById("pickupDate").value;
+        const defaultName = `派車單-${pickupDate.replaceAll("-", "")}-日班`;
+        openModal(
+          "新增派車單",
+          `
+          <div class="detail-grid">
+            <div class="detail-item"><span>派車單名稱</span><input id="dispatchName" value="${defaultName}" /></div>
+            <div class="detail-item"><span>派車單執行日期</span><input id="dispatchRunDate" type="date" value="${pickupDate}" /></div>
+          </div>
+          <div style="margin-top:12px" class="detail-item">
+            <span>可選司機（列出該訂單配達日有當班的司機）</span>
+            ${drivers.map((driver) => `
+              <label style="display:flex;gap:8px;align-items:center;margin-top:8px">
+                <input type="checkbox" name="dispatchDriver" value="${driver.id}" checked style="width:16px;min-height:16px" />
+                <strong>${driver.name}</strong><span class="hint">${driver.shift}｜${driver.vehicle}</span>
+              </label>
+            `).join("")}
+          </div>
+          <p class="hint" style="margin-bottom:0">提交後，派車單執行日期會自動帶入訂單取貨日期。</p>
+          `,
+          `
+            <button class="button" type="button" data-close-modal>取消</button>
+            <button class="button primary" type="button" id="submitDispatch">建立派車單</button>
+          `,
+          true
+        );
+      }
+
+      document.addEventListener("dragstart", (event) => {
+        const card = event.target.closest(".order-card[draggable='true']");
+        if (!card) return;
+        draggedId = card.dataset.orderId;
+        draggedSource = card.dataset.source;
+        card.classList.add("dragging");
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", draggedId);
+      });
+
+      document.addEventListener("dragend", (event) => {
+        const card = event.target.closest(".order-card");
+        if (card) card.classList.remove("dragging");
+        document.querySelectorAll(".dropzone").forEach((zone) => zone.classList.remove("is-over"));
+        unassignedDrop.classList.remove("is-over");
+      });
+
+      document.addEventListener("dragover", (event) => {
+        const zone = event.target.closest(".dropzone");
+        const unassignedTarget = event.target.closest("#unassignedDrop");
+        if (!draggedId) return;
+        if (unassignedTarget && draggedSource === "schedule") {
+          event.preventDefault();
+          document.querySelectorAll(".dropzone").forEach((item) => item.classList.remove("is-over"));
+          unassignedDrop.classList.add("is-over");
+          return;
+        }
+        if (!zone) return;
+        event.preventDefault();
+        document.querySelectorAll(".dropzone").forEach((item) => item.classList.remove("is-over"));
+        unassignedDrop.classList.remove("is-over");
+        zone.classList.add("is-over");
+        const driverId = zone.dataset.driver;
+        const cards = [...zone.querySelectorAll(".order-card")].filter((card) => card.dataset.orderId !== draggedId);
+        let insertIndex = cards.length;
+        for (let index = 0; index < cards.length; index += 1) {
+          const rect = cards[index].getBoundingClientRect();
+          if (event.clientY < rect.top + rect.height / 2) {
+            insertIndex = index;
+            break;
+          }
+        }
+        previewDistance(driverId, insertIndex);
+      });
+
+      document.addEventListener("drop", (event) => {
+        const zone = event.target.closest(".dropzone");
+        const unassignedTarget = event.target.closest("#unassignedDrop");
+        if (!draggedId) return;
+        if (unassignedTarget && draggedSource === "schedule") {
+          event.preventDefault();
+          returnToUnassigned(draggedId);
+          draggedId = null;
+          draggedSource = null;
+          dragPreview = null;
+          return;
+        }
+        if (!zone) return;
+        event.preventDefault();
+        assignDragged();
+      });
+
+      document.addEventListener("click", (event) => {
+        const target = event.target.closest("button, .order-card");
+        if (!target) return;
+
+        if (target.classList.contains("order-card")) {
+          openOrderDetail(target.dataset.orderId);
+        }
+        if (target.id === "filterUnassigned") {
+          renderUnassigned();
+          showToast("已套用未分類區篩選。");
+        }
+        if (target.id === "newDispatch") openNewDispatch();
+        if (target.id === "viewMap") openMap();
+        if (target.id === "closeDistance") hidePreview();
+        if (target.id === "smartDispatchAll") smartDispatchAll();
+        if (target.dataset.smartInsert) openSmartInsert(target.dataset.smartInsert);
+        if (target.dataset.returnUnassigned) returnToUnassigned(target.dataset.returnUnassigned);
+        if (target.dataset.confirmSmartInsert) {
+          applySuggestion(target.dataset.confirmSmartInsert, target.dataset.driver, target.dataset.index);
+        }
+        if (target.dataset.closeModal !== undefined) closeModal();
+        if (target.dataset.saveOrder) saveOrder(target.dataset.saveOrder);
+        if (target.id === "submitDispatch") {
+          const name = document.getElementById("dispatchName").value;
+          const runDate = document.getElementById("dispatchRunDate").value;
+          const selectedDrivers = [...document.querySelectorAll("input[name='dispatchDriver']:checked")].map((input) => input.value);
+          drivers.forEach((driver) => {
+            if (selectedDrivers.includes(driver.id)) {
+              driver.dispatchName = selectedDrivers.length > 1 ? `${name}-${driver.name}` : name;
+            }
+          });
+          document.getElementById("dispatchDate").value = runDate;
+          document.getElementById("pickupDate").value = runDate;
+          closeModal();
+          renderDrivers();
+          showToast(`${name} 已建立 ${selectedDrivers.length} 張派車單，執行日期已帶入訂單取貨日期 ${runDate}。`);
+        }
+      });
+
+      document.getElementById("driverFilter").addEventListener("change", renderDrivers);
+      document.getElementById("dispatchStatusFilter").addEventListener("change", renderDrivers);
+      document.getElementById("dispatchDate").addEventListener("change", (event) => {
+        document.getElementById("pickupDate").value = event.target.value;
+        showToast("派車單執行日已同步帶入訂單取貨日期。");
+      });
+      document.getElementById("pickupDate").addEventListener("change", () => showToast("訂單取貨日期已套用單日範圍。"));
+      modal.addEventListener("click", (event) => {
+        if (event.target === modal) closeModal();
+      });
+
+      render();
+    </script>
+  </body>
+</html>
